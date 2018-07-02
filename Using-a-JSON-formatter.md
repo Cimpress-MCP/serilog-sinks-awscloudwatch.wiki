@@ -1,8 +1,9 @@
-Various issues and pull requests discussed the simplicity of this library (that is, by default it just renders a standard message to text) and related missing features (such as providing enrichers). As example discussion, see [issue 37](https://github.com/Cimpress-MCP/serilog-sinks-awscloudwatch/issues/37).
+This library does not send JSON to CloudWatch by default. That is a separate concern of the library and also closely coupled with the usage of the library in an application. Such can be seen from asking the question:
+* `Assuming the payload sent to CloudWatch must be wrapped, what would you like the wrapper to be?`
 
 The reason for not providing a specific JSON, XML or other custom renderer is that this library is about forwarding logs to cloud watch, and additional dependencies should be avoided for simplicity, single responsibility but also library size perspective.
 
-That said, it's very easy to inject a custom renderer. One example is a JSON renderer. To provide a specific example, below some sample code.
+That said, it's very easy to inject a custom `ITextFormatter`. One example is a JSON text formmater. To provide a specific example, below some sample code.
 
 In `Startup.cs`, configure the renderer like this:
 
@@ -10,7 +11,7 @@ In `Startup.cs`, configure the renderer like this:
 var options = new CloudWatchSinkOptions
 {
     LogGroupName = logGroupName,
-    LogEventRenderer = new JsonLogMessageRenderer()
+    LogEventRenderer = new JsonTextFormatter()
 };
 
 AmazonCloudWatchLogs client = new AmazonCloudWatchLogsClient(settings.GetAwsCredentials(), settings.GetRegionEndpoint());
@@ -23,19 +24,24 @@ var loggerConfig = new LoggerConfiguration()
     .WriteTo.AmazonCloudWatch(options, client);
 ```
 
-Create a custom rendering class, for example `JsonLogMessageRenderer.cs`, and base it on the following idea:
+Create a custom rendering class, for example `JsonTextFormmatter.cs`, and base it on the following idea:
 
 ```cs
-public class JsonLogMessageRenderer : ILogEventRenderer
+public class JsonTextFormatter : ILogEventRenderer
 {
     // the cached host name which is part of every log message
     private readonly string hostname;
 
-    public JsonLogMessageRenderer()
+    public JsonTextFormatter()
     {
         hostname = Dns.GetHostName();
     }
 
+    public void Format(LogEvent logEvent, TextWriter output)
+    {
+        output.Write(RenderLogEvent(logEvent));
+    }
+    
     public string RenderLogEvent(LogEvent logEvent)
     {
         try
