@@ -24,7 +24,7 @@ var loggerConfig = new LoggerConfiguration()
     .WriteTo.AmazonCloudWatch(options, client);
 ```
 
-Create a custom rendering class, for example `JsonTextFormatter.cs`, and base it on the following idea:
+Create a custom rendering class, for example `JsonTextFormmatter.cs`, and base it on the following idea:
 
 ```cs
 public class JsonTextFormatter : ITextFormatter
@@ -55,12 +55,12 @@ public class JsonTextFormatter : ITextFormatter
             try
             {
                 var message = new {RenderedMessage = "Failed to render log message.", MessageTemplate = logEvent.MessageTemplate.Text, Exception = exception.ToString()};
-                return JsonConvert.SerializeObject(message);
+                output.Write(JsonConvert.SerializeObject(message));
             }
             catch (Exception ex)
             {
                 // fallback to just return the fact that we were unable to render the log message
-                return $"Unable to render log message. Reason was {ex}";
+                output.Write($"Unable to render log message. Reason was {ex}");
             }
         }
     }
